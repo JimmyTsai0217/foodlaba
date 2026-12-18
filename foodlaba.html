@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今天吃什麼？台灣美食拉霸機</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            coral: {
+              400: '#FF7B78',
+              500: '#FF5E5B',
+              600: '#E63946',
+              700: '#C1121F',
+            },
+            amberGold: {
+              300: '#FFD166',
+              400: '#FFB703',
+              500: '#FB8500',
+              600: '#D97706',
+            },
+            cream: {
+              50: '#FFFDF9',
+              100: '#FFF8F0',
+              200: '#FDECD6',
+              300: '#FADAB5',
+            },
+            cocoa: {
+              800: '#3D261C',
+              900: '#261710',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+            display: ['"Fredoka"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          boxShadow: {
+            'arcade': '0 14px 0 #9B1B24, 0 22px 35px rgba(155, 27, 36, 0.32)',
+            'btn-gold': '0 6px 0 #B45309, 0 10px 20px rgba(217, 119, 6, 0.38)',
+            'btn-gold-active': '0 2px 0 #B45309, 0 4px 10px rgba(217, 119, 6, 0.28)',
+            'inner-reel': 'inset 0 14px 18px -6px rgba(38, 23, 16, 0.32), inset 0 -14px 18px -6px rgba(38, 23, 16, 0.32)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFF8F0;
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(255, 183, 3, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(255, 94, 91, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(251, 133, 0, 0.1) 0%, transparent 50%);
+      color: #3D261C;
+      overflow-x: hidden;
+    }
+
+    /* Neon Marquee Bulbs */
+    @keyframes bulb-chase {
+      0%, 100% {
+        background-color: #FFF3B0;
+        box-shadow: 0 0 10px #FFD166, 0 0 18px #FFB703;
+      }
+      50% {
+        background-color: #D97706;
+        box-shadow: 0 0 2px #B45309;
+      }
+    }
+
+    .bulb {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      animation: bulb-chase 1.4s infinite ease-in-out;
+    }
+    .bulb:nth-child(even) {
+      animation-delay: 0.7s;
+    }
+    .spinning .bulb {
+      animation-duration: 0.28s;
+    }
+
+    /* Slot Machine Reel Window */
+    .reel-window {
+      height: 112px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(180deg, #F5E6D3 0%, #FFFFFF 22%, #FFFFFF 78%, #F5E6D3 100%);
+      border: 3px solid #E5A93C;
+      border-radius: 16px;
+    }
+
+    .reel-strip {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+
+    .reel-item {
+      height: 112px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 8px;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* 3D Lever Arm */
+    .lever-container {
+      perspective: 600px;
+    }
+    .lever-arm {
+      transform-origin: bottom center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-arm.dragging {
+      transition: none;
+    }
+    .lever-arm.pulled {
+      transform: rotateX(58deg) scaleY(0.72);
+    }
+
+    /* Glossy Arcade Highlight */
+    .arcade-gloss {
+      background: linear-gradient(135deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0) 50%);
+    }
+
+    /* Pop-in animation for Result Card */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Badge Float */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: gentleFloat 3.2s ease-in-out infinite;
+    }
+
+    /* Night Market Neon Accent */
+    .neon-badge {
+      background: linear-gradient(135deg, #2B1055 0%, #5B1976 100%);
+      color: #FFE66D;
+      border: 1.5px solid #FF4D8D;
+      box-shadow: 0 0 10px rgba(255, 77, 141, 0.45), inset 0 0 6px rgba(255, 230, 109, 0.25);
+      text-shadow: 0 0 6px rgba(255, 230, 109, 0.7);
+    }
+
+    .night-mode-cabinet {
+      box-shadow: 0 14px 0 #3B0764, 0 22px 40px rgba(255, 77, 141, 0.38) !important;
+      border-color: #FF4D8D !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF8F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FADAB5;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #FFB703;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-amberGold-300 selection:text-cocoa-900">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+      <div class="text-center sm:text-left">
+        <div class="inline-flex items-center gap-2 bg-coral-500/10 text-coral-600 font-bold text-xs px-3 py-1 rounded-full mb-1.5 border border-coral-500/20">
+          <span>🎰</span> 台灣美食復古拉霸機 · 離線即時開抽
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-cocoa-900 flex items-center justify-center sm:justify-start gap-2">
+          <span class="bg-gradient-to-r from-coral-600 via-coral-500 to-amberGold-500 bg-clip-text text-transparent">今天吃什麼？</span>
+        </h1>
+      </div>
+
+      <!-- Sound Toggle & Custom Menu Trigger -->
+      <div class="flex items-center gap-2.5">
+        <button id="soundToggleBtn" type="button" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border-2 border-cream-300 hover:border-amberGold-400 text-sm font-bold text-cocoa-800 shadow-sm transition active:scale-95">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">音效開</span>
+        </button>
+        <button id="openCustomModalBtn" type="button" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amberGold-400/20 border-2 border-amberGold-400/50 hover:bg-amberGold-400/30 text-sm font-bold text-cocoa-900 shadow-sm transition active:scale-95">
+          <span>📝</span>
+          <span>口袋名單</span>
+          <span id="customCountBadge" class="bg-coral-500 text-white text-xs px-1.5 py-0.5 rounded-full hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter Control Panel -->
+    <section class="bg-white/95 backdrop-blur rounded-3xl p-4 sm:p-5 border-2 border-cream-300 shadow-sm mb-6 space-y-5">
+      <!-- Top Row: Meal Time Switcher & Quick Presets -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-cream-200 pb-4">
+        <!-- Meal Time Switcher (4 Options) -->
+        <div>
+          <label class="block text-xs font-bold text-cocoa-800/70 mb-2 uppercase tracking-wider">🕒 用餐時段</label>
+          <div class="inline-flex flex-wrap bg-cream-100 p-1 rounded-2xl border border-cream-300 gap-1" role="group" aria-label="用餐時段切換">
+            <button type="button" data-meal="all" class="meal-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-coral-500 text-white shadow-sm">
+              不限
+            </button>
+            <button type="button" data-meal="lunch" class="meal-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-cocoa-800 hover:bg-cream-200">
+              ☀️ 午餐
+            </button>
+            <button type="button" data-meal="dinner" class="meal-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-cocoa-800 hover:bg-cream-200">
+              🌆 晚餐
+            </button>
+            <button type="button" data-meal="night" class="meal-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-cocoa-800 hover:bg-cream-200">
+              🏮 宵夜／夜市
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Filter Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="selectAllCatBtn" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-amberGold-300/40 text-cocoa-800 border border-cream-300 transition active:scale-95">
+            全選
+          </button>
+          <button id="clearAllCatBtn" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-coral-500/15 text-cocoa-800/80 hover:text-coral-600 border border-cream-300 transition active:scale-95">
+            清除
+          </button>
+          <button id="onlyDailyBtn" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amberGold-400/20 hover:bg-amberGold-400/35 text-cocoa-900 border border-amberGold-400/60 transition active:scale-95">
+            🍱 只看日常正餐
+          </button>
+          <button id="nightMarketModeBtn" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl neon-badge hover:brightness-110 transition active:scale-95">
+            🏮 夜市模式（全選夜市小吃）
+          </button>
+        </div>
+      </div>
+
+      <!-- Two Category Groups -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Group 1: Daily Meals -->
+        <div class="bg-cream-50/90 rounded-2xl p-3.5 border border-cream-200">
+          <label class="block text-xs font-black text-cocoa-800/80 mb-2.5 tracking-wider">🍽️ 日常正餐（6大分類）</label>
+          <div id="dailyCategoryFilters" class="flex flex-wrap gap-2">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+
+        <!-- Group 2: Night Market Snacks -->
+        <div class="bg-gradient-to-br from-[#2B1055]/5 via-[#5B1976]/5 to-coral-500/5 rounded-2xl p-3.5 border border-fuchsia-300/60">
+          <label class="block text-xs font-black text-fuchsia-900 mb-2.5 tracking-wider flex items-center gap-1.5">
+            <span>🏮</span> 夜市小吃全類型（5大分類）
+          </label>
+          <div id="nightCategoryFilters" class="flex flex-wrap gap-2">
+            <!-- Dynamically rendered -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Arcade Slot Machine Stage -->
+    <section class="relative mb-8">
+      <div class="flex items-center justify-center gap-0 sm:gap-3">
+
+        <!-- Main Arcade Cabinet -->
+        <div id="arcadeCabinet" class="relative w-full max-w-3xl bg-gradient-to-b from-coral-500 via-coral-600 to-coral-700 rounded-[2rem] p-4 sm:p-6 shadow-arcade border-4 border-amberGold-400">
+          <!-- Top Gloss Overlay -->
+          <div class="arcade-gloss absolute inset-0 rounded-[1.8rem] pointer-events-none"></div>
+
+          <!-- Top Neon Marquee -->
+          <div class="relative z-10 bg-cocoa-900 rounded-2xl px-4 py-2.5 mb-4 border-2 border-amberGold-400 shadow-inner flex items-center justify-between overflow-hidden">
+            <div class="flex gap-2">
+              <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            </div>
+            <div class="text-center px-2">
+              <span class="font-display font-bold text-amberGold-300 tracking-widest text-sm sm:text-base drop-shadow-[0_0_8px_rgba(255,183,3,0.8)]">
+                ★ TAIWAN GOURMET JACKPOT ★
+              </span>
+            </div>
+            <div class="flex gap-2">
+              <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            </div>
+          </div>
+
+          <!-- Three-Reel Display Area -->
+          <div class="relative z-10 bg-cocoa-900/90 rounded-2xl p-3 sm:p-4 border-2 border-amberGold-500/80 shadow-inner">
+            <!-- Reel Headers -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-2 text-center">
+              <div class="text-[11px] sm:text-xs font-bold text-amberGold-300 tracking-wider bg-cocoa-800/80 py-1 rounded-lg border border-amberGold-500/30">
+                ① 美食分類
+              </div>
+              <div class="text-[11px] sm:text-xs font-bold text-amberGold-300 tracking-wider bg-cocoa-800/80 py-1 rounded-lg border border-amberGold-500/30">
+                ② 精選主餐
+              </div>
+              <div class="text-[11px] sm:text-xs font-bold text-amberGold-300 tracking-wider bg-cocoa-800/80 py-1 rounded-lg border border-amberGold-500/30">
+                ③ 飲品／小菜
+              </div>
+            </div>
+
+            <!-- Reels Container -->
+            <div class="relative grid grid-cols-3 gap-2 sm:gap-3">
+              <!-- Center Payline Indicator -->
+              <div class="pointer-events-none absolute -left-2 -right-2 top-1/2 -translate-y-1/2 z-20 flex items-center justify-between">
+                <div class="w-3 h-3 rotate-45 bg-amberGold-400 border border-white shadow"></div>
+                <div class="flex-1 h-[2px] bg-coral-500/25"></div>
+                <div class="w-3 h-3 rotate-45 bg-amberGold-400 border border-white shadow"></div>
+              </div>
+
+              <!-- Reel 1: Category -->
+              <div class="reel-window shadow-inner-reel">
+                <div id="reelStrip0" class="reel-strip">
+                  <div class="reel-item">
+                    <span class="text-3xl sm:text-4xl mb-1">🏮</span>
+                    <span class="font-black text-cocoa-900 text-xs sm:text-sm md:text-base leading-tight">台灣小吃</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Reel 2: Main Dish -->
+              <div class="reel-window shadow-inner-reel">
+                <div id="reelStrip1" class="reel-strip">
+                  <div class="reel-item">
+                    <span class="text-3xl sm:text-4xl mb-1">🍚</span>
+                    <span class="font-black text-cocoa-900 text-xs sm:text-sm md:text-base leading-tight">拉霸決定！</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Reel 3: Drink / Side -->
+              <div class="reel-window shadow-inner-reel">
+                <div id="reelStrip2" class="reel-strip">
+                  <div class="reel-item">
+                    <span class="text-3xl sm:text-4xl mb-1">🧋</span>
+                    <span class="font-black text-cocoa-900 text-xs sm:text-sm md:text-base leading-tight">珍珠奶茶</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Action Bar -->
+          <div class="relative z-10 mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-cream-100/95 text-xs sm:text-sm font-medium">
+              <span id="poolDot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="poolStatusText">目前共有 34 道台灣美食待命中</span>
+            </div>
+
+            <button id="spinBtn" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-b from-amberGold-300 via-amberGold-400 to-amberGold-500 text-cocoa-900 font-black text-lg sm:text-xl tracking-wide shadow-btn-gold active:shadow-btn-gold-active active:translate-y-1 transition-all flex items-center justify-center gap-2 border-2 border-cream-50/70 disabled:opacity-60 disabled:cursor-not-allowed">
+              <span>🎰</span>
+              <span id="spinBtnText">開始拉霸！</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Interactive 3D Lever (Click or Drag Down) -->
+        <div class="hidden sm:flex flex-col items-center justify-center lever-container select-none" title="點擊或往下拖曳拉桿！">
+          <div id="leverBtn" role="button" tabindex="0" aria-label="拉下拉霸搖桿" class="group relative flex flex-col items-center cursor-grab active:cursor-grabbing focus:outline-none">
+            <!-- Lever Arm -->
+            <div id="leverArm" class="lever-arm flex flex-col items-center">
+              <!-- Red Glossy Ball -->
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-coral-400 via-coral-500 to-coral-700 border-2 border-amberGold-300 shadow-lg relative group-hover:scale-105 transition">
+                <div class="absolute top-2 left-2.5 w-3.5 h-2.5 bg-white/60 rounded-full -rotate-30"></div>
+              </div>
+              <!-- Chrome Rod -->
+              <div class="w-3.5 h-28 bg-gradient-to-r from-gray-300 via-white to-gray-400 border-x border-gray-400 -mt-1"></div>
+            </div>
+            <!-- Base Socket -->
+            <div class="w-12 h-14 bg-gradient-to-b from-amberGold-400 to-amberGold-600 rounded-r-2xl border-2 border-cocoa-900 shadow-md -mt-2 flex items-center justify-center">
+              <div class="w-5 h-5 rounded-full bg-cocoa-900/70 border border-amberGold-300"></div>
+            </div>
+            <span class="mt-2 text-xs font-bold text-coral-600 bg-white/95 px-2.5 py-0.5 rounded-full border border-coral-200 shadow-sm">下拉開抽！</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Instant Result Card Section (No AI Image API) -->
+    <section id="resultSection" class="hidden mb-8 animate-pop-in">
+      <div class="bg-white rounded-[2rem] border-2 border-amberGold-400 shadow-xl overflow-hidden">
+        <!-- Top Banner -->
+        <div class="bg-gradient-to-r from-amberGold-300/40 via-cream-100 to-coral-400/20 px-6 py-3 border-b border-cream-300 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🎉</span>
+            <span class="font-black text-sm sm:text-base text-cocoa-900">今日命定餐點出爐！</span>
+          </div>
+          <span id="resTimeBadge" class="text-xs font-bold text-cocoa-800/70 bg-white/90 px-2.5 py-1 rounded-full border border-cream-300">
+            剛剛抽出
+          </span>
+        </div>
+
+        <div class="p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
+          <!-- Left: Large Food Icon Badge -->
+          <div class="shrink-0 flex flex-col items-center">
+            <div class="relative w-32 h-32 sm:w-40 sm:h-40 rounded-[2rem] bg-gradient-to-br from-cream-100 via-amberGold-300/30 to-coral-400/25 border-4 border-amberGold-400 shadow-inner flex items-center justify-center">
+              <span id="resMainEmoji" class="text-6xl sm:text-7xl drop-shadow-md animate-float select-none">🍚</span>
+              <!-- Pairing Mini Badge -->
+              <div class="absolute -bottom-3 -right-3 w-14 h-14 rounded-2xl bg-white border-2 border-coral-400 shadow-md flex items-center justify-center text-3xl" title="搭配飲品／小菜">
+                <span id="resSideEmoji">🧋</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Details & Actions -->
+          <div class="flex-1 text-center md:text-left w-full">
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-2.5">
+              <span id="resCategoryBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amberGold-400/25 text-cocoa-900 border border-amberGold-400/60">
+                🏮 台灣小吃
+              </span>
+              <span id="resNightNeonTag" class="hidden px-2.5 py-1 rounded-full text-[11px] font-black neon-badge">
+                ✨ 夜市必吃精選
+              </span>
+              <span id="resPriceBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                預估 NT$50 - $90
+              </span>
+            </div>
+
+            <h2 id="resComboTitle" class="text-2xl sm:text-3xl font-black text-cocoa-900 mb-3 leading-snug">
+              滷肉飯 ＋ 珍珠奶茶
+            </h2>
+
+            <p id="resReason" class="text-cocoa-800 text-sm sm:text-base leading-relaxed bg-cream-50 p-4 rounded-2xl border border-cream-200 mb-5">
+              肥瘦相間的手切滷肉淋在熱騰騰白飯上，鹹香膠質瞬間融化，配上一杯冰涼珍珠奶茶超滿足！
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row flex-wrap gap-2.5">
+              <a id="mapsSearchBtn" href="https://www.google.com/maps/search/?api=1&query=滷肉飯" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[180px] py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
+                <span>📍</span> 去 Google 地圖找附近店家
+              </a>
+              <button id="spinAgainBtn" type="button" class="flex-1 min-w-[130px] py-3 px-4 rounded-xl bg-coral-500 hover:bg-coral-600 text-white font-bold text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
+                <span>🎲</span> 再拉一次
+              </button>
+              <button id="copyResultBtn" type="button" class="py-3 px-4 rounded-xl bg-cream-100 hover:bg-cream-200 text-cocoa-900 font-bold text-sm border border-cream-300 transition active:scale-95 flex items-center justify-center gap-1.5">
+                <span>📋</span> 複製分享
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Section: Today's Spin History -->
+    <section class="bg-white/95 backdrop-blur rounded-3xl p-5 border-2 border-cream-300 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📜</span>
+          <h3 class="font-black text-lg text-cocoa-900">今日抽獎紀錄</h3>
+          <span id="historyCount" class="text-xs font-bold bg-cream-200 text-cocoa-800 px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <button id="clearHistoryBtn" type="button" class="text-xs font-bold text-cocoa-800/60 hover:text-coral-600 transition hidden px-2.5 py-1 rounded-lg hover:bg-coral-500/10">
+          清除紀錄
+        </button>
+      </div>
+
+      <div id="historyList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Empty State -->
+        <div class="col-span-full text-center py-8 text-cocoa-800/50 text-sm">
+          還沒開始拉霸喔！快按下「開始拉霸！」看看今天吃什麼好料 🍜
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Custom Pocket List Modal -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 bg-cocoa-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] flex flex-col border-2 border-amberGold-400 shadow-2xl overflow-hidden animate-pop-in">
+      <!-- Modal Header -->
+      <div class="bg-cream-100 px-5 py-4 border-b border-cream-300 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📝</span>
+          <h3 class="font-black text-lg text-cocoa-900">口袋名單管理</h3>
+        </div>
+        <button id="closeCustomModalBtn" type="button" class="w-8 h-8 rounded-full bg-white hover:bg-cream-200 flex items-center justify-center text-cocoa-800 font-bold border border-cream-300 transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Add Form -->
+        <form id="addCustomForm" class="bg-cream-50 p-4 rounded-2xl border border-cream-300 space-y-2.5">
+          <div class="text-xs font-bold text-coral-600">➕ 新增自訂私房餐點／夜市愛攤</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="customNameInput" type="text" required maxlength="24" placeholder="餐點名稱（如：饒河藥燉排骨）" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-sm focus:outline-none focus:border-coral-500" />
+            <select id="customCatInput" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-sm focus:outline-none focus:border-coral-500">
+              <optgroup label="🍽️ 日常正餐">
+                <option value="台灣小吃">🏮 台灣小吃</option>
+                <option value="台式便當">🍱 台式便當</option>
+                <option value="火鍋／小火鍋">🍲 火鍋／小火鍋</option>
+                <option value="麵食／水餃">🍜 麵食／水餃</option>
+                <option value="早午餐／輕食">🥪 早午餐／輕食</option>
+                <option value="異國／日式料理">🍛 異國／日式料理</option>
+              </optgroup>
+              <optgroup label="🏮 夜市小吃全類型">
+                <option value="夜市炸物烤物">🍗 夜市炸物烤物</option>
+                <option value="夜市煎炒鐵板">🍳 夜市煎炒鐵板</option>
+                <option value="夜市湯品滷味">🍲 夜市湯品滷味</option>
+                <option value="夜市點心創意">🍡 夜市點心創意</option>
+                <option value="夜市甜品飲品">🍧 夜市甜品飲品</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select id="customMealTimeInput" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-sm focus:outline-none focus:border-coral-500">
+              <option value="all">不限時段（全日）</option>
+              <option value="lunch">☀️ 僅限午餐</option>
+              <option value="dinner">🌆 僅限晚餐</option>
+              <option value="night">🏮 宵夜／夜市</option>
+              <option value="dinner_night">🌆 晚餐＋宵夜</option>
+            </select>
+            <select id="customEmojiInput" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-sm focus:outline-none focus:border-coral-500">
+              <option value="🍽️">🍽️ 預設餐具</option>
+              <option value="🍚">🍚 飯類</option>
+              <option value="🍜">🍜 麵食</option>
+              <option value="🍲">🍲 火鍋／湯物</option>
+              <option value="🍱">🍱 便當</option>
+              <option value="🍗">🍗 炸物／烤物</option>
+              <option value="🥟">🥟 水餃／點心</option>
+              <option value="🍢">🍢 串燒／滷味</option>
+              <option value="🍧">🍧 冰品／甜品</option>
+              <option value="🧋">🧋 飲品</option>
+            </select>
+            <input id="customPriceInput" type="text" maxlength="18" placeholder="預估價位（如 NT$60 - $100）" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-sm focus:outline-none focus:border-coral-500" />
+          </div>
+          <input id="customReasonInput" type="text" maxlength="60" placeholder="美味短評（選填，如：老闆蒜頭給超多！）" class="w-full px-3 py-2 rounded-xl border border-cream-300 bg-white text-sm focus:outline-none focus:border-coral-500" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white font-bold text-sm transition shadow-sm active:scale-[0.99]">
+            加入拉霸菜單
+          </button>
+        </form>
+
+        <!-- List Tabs & Search/Filter Controls -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cream-200 pb-2">
+            <div class="flex items-center gap-2">
+              <button id="tabCustomBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-coral-500 text-white transition">
+                我的自訂餐點 (<span id="tabCustomCount">0</span>)
+              </button>
+              <button id="tabBuiltinBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-cocoa-800 hover:bg-cream-200 transition">
+                內建美食總覽 (<span id="tabBuiltinCount">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Category Filter for Modal List -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="modalSearchInput" type="text" placeholder="🔍 搜尋餐點名稱..." class="w-full px-3 py-1.5 rounded-xl border border-cream-300 bg-cream-50 text-xs focus:outline-none focus:border-coral-500" />
+            <select id="modalCatFilter" class="w-full px-3 py-1.5 rounded-xl border border-cream-300 bg-cream-50 text-xs focus:outline-none focus:border-coral-500">
+              <option value="all">全部分類</option>
+              <option value="台灣小吃">🏮 台灣小吃</option>
+              <option value="台式便當">🍱 台式便當</option>
+              <option value="火鍋／小火鍋">🍲 火鍋／小火鍋</option>
+              <option value="麵食／水餃">🍜 麵食／水餃</option>
+              <option value="早午餐／輕食">🥪 早午餐／輕食</option>
+              <option value="異國／日式料理">🍛 異國／日式料理</option>
+              <option value="夜市炸物烤物">🍗 夜市炸物烤物</option>
+              <option value="夜市煎炒鐵板">🍳 夜市煎炒鐵板</option>
+              <option value="夜市湯品滷味">🍲 夜市湯品滷味</option>
+              <option value="夜市點心創意">🍡 夜市點心創意</option>
+              <option value="夜市甜品飲品">🍧 夜市甜品飲品</option>
+            </select>
+          </div>
+
+          <div id="modalItemsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. TAIWANESE FOOD DATABASE & CONFIGURATIONS (100% Offline)
+     * =========================================================================
+     */
+    const CATEGORIES = [
+      // 日常正餐 (group: 'daily')
+      { id: '台灣小吃', label: '台灣小吃', emoji: '🏮', group: 'daily' },
+      { id: '台式便當', label: '台式便當', emoji: '🍱', group: 'daily' },
+      { id: '火鍋／小火鍋', label: '火鍋／小火鍋', emoji: '🍲', group: 'daily' },
+      { id: '麵食／水餃', label: '麵食／水餃', emoji: '🍜', group: 'daily' },
+      { id: '早午餐／輕食', label: '早午餐／輕食', emoji: '🥪', group: 'daily' },
+      { id: '異國／日式料理', label: '異國／日式料理', emoji: '🍛', group: 'daily' },
+      // 夜市小吃全類型 (group: 'night')
+      { id: '夜市炸物烤物', label: '夜市炸物烤物', emoji: '🍗', group: 'night' },
+      { id: '夜市煎炒鐵板', label: '夜市煎炒鐵板', emoji: '🍳', group: 'night' },
+      { id: '夜市湯品滷味', label: '夜市湯品滷味', emoji: '🍢', group: 'night' },
+      { id: '夜市點心創意', label: '夜市點心創意', emoji: '🍡', group: 'night' },
+      { id: '夜市甜品飲品', label: '夜市甜品飲品', emoji: '🍧', group: 'night' }
+    ];
+
+    const NIGHT_CATEGORY_IDS = new Set(CATEGORIES.filter(c => c.group === 'night').map(c => c.id));
+    const DAILY_CATEGORY_IDS = new Set(CATEGORIES.filter(c => c.group === 'daily').map(c => c.id));
+
+    const DEFAULT_FOODS = [
+      // ==================== 日常正餐：台灣小吃 ====================
+      { id: 's1', category: '台灣小吃', name: '滷肉飯', emoji: '🍚', price: 'NT$45 - $80', mealTimes: ['lunch', 'dinner', 'night'], reason: '肥瘦相間的手切滷肉淋在熱騰騰白飯上，鹹香膠質瞬間融化，台灣人最無法抗拒的靈魂美味！' },
+      { id: 's2', category: '台灣小吃', name: '嘉義雞肉飯', emoji: '🍗', price: 'NT$55 - $90', mealTimes: ['lunch', 'dinner', 'night'], reason: '鮮嫩多汁的雞肉絲淋上銷魂油蔥酥與雞油，香氣撲鼻，讓人忍不住一口接一口扒完！' },
+      { id: 's3', category: '台灣小吃', name: '彰化肉圓', emoji: '🥟', price: 'NT$50 - $75', mealTimes: ['lunch', 'dinner'], reason: 'Q彈晶瑩的外皮包裹鮮嫩豬肉與脆口筍丁，淋上白甜醬與蒜蓉醬油，口感層次超豐富。' },
+      { id: 's4', category: '台灣小吃', name: '蚵仔麵線', emoji: '🥣', price: 'NT$65 - $85', mealTimes: ['lunch', 'dinner', 'night'], reason: '柴魚高湯勾芡滑順濃郁，肥美鮮蚵配上烏醋與蒜泥，暖心又開胃。' },
+      { id: 's5', category: '台灣小吃', name: '古早味碗粿', emoji: '🍮', price: 'NT$45 - $65', mealTimes: ['lunch', 'dinner'], reason: '純米漿蒸出綿密Q彈口感，藏著香菇、蛋黃與肉燥，淋上蒜蓉醬油膏超道地！' },
+      { id: 's6', category: '台灣小吃', name: '筒仔米糕', emoji: '🍙', price: 'NT$50 - $75', mealTimes: ['lunch', 'dinner'], reason: '蒸到粒粒Q彈的糯米吸飽香菇與滷肉香氣，淋上甜辣醬配上一點香菜，古早味滿分！' },
+      { id: 's7', category: '台灣小吃', name: '煙燻鴨肉飯', emoji: '🦆', price: 'NT$70 - $110', mealTimes: ['lunch', 'dinner'], reason: '帶著淡雅煙燻香氣的軟嫩鴨肉片鋪滿白飯，淋上鴨油醬汁，越嚼越香！' },
+      { id: 's8', category: '台灣小吃', name: '酥炸臭豆腐', emoji: '🧈', price: 'NT$65 - $85', mealTimes: ['dinner', 'night'], reason: '外皮炸到金黃咔滋作響、內裡軟嫩多汁，塞進滿滿酸甜脆口的台式泡菜，越臭越上癮！' },
+      { id: 's9', category: '台灣小吃', name: '四神湯', emoji: '🥣', price: 'NT$60 - $85', mealTimes: ['lunch', 'dinner', 'night'], reason: '蓮子、芡實、薏仁與處理得超乾淨的豬腸慢熬，滴上幾滴藥酒提香，溫潤超順口！' },
+
+      // ==================== 日常正餐：台式便當 ====================
+      { id: 'b1', category: '台式便當', name: '古早味排骨便當', emoji: '🍱', price: 'NT$110 - $140', mealTimes: ['lunch', 'dinner'], reason: '比臉還大的厚實炸排骨外酥內嫩，配上三樣現炒家常配菜，上班族最穩的幸福選擇。' },
+      { id: 'b2', category: '台式便當', name: '蜜汁雞腿便當', emoji: '🍗', price: 'NT$120 - $150', mealTimes: ['lunch', 'dinner'], reason: '刷上獨門醬汁烤到油亮焦香的大雞腿，咬下去肉汁四溢，配白飯超級下飯！' },
+      { id: 'b3', category: '台式便當', name: '阿嬤控肉飯', emoji: '🥩', price: 'NT$105 - $135', mealTimes: ['lunch', 'dinner'], reason: '滷到色澤誘人、入口即化的厚切三層控肉，搭配筍絲與高麗菜，滿滿台灣家鄉味。' },
+      { id: 'b4', category: '台式便當', name: '燒臘三寶飯', emoji: '🍖', price: 'NT$125 - $155', mealTimes: ['lunch', 'dinner'], reason: '油雞、烤鴨、蜜汁叉燒一次擁有！淋上靈魂油蔥醬與燒臘滷汁，選擇困難症的救星。' },
+      { id: 'b5', category: '台式便當', name: '酥炸魚排便當', emoji: '🐟', price: 'NT$110 - $145', mealTimes: ['lunch', 'dinner'], reason: '外酥內嫩的無刺魚排撒上胡椒鹽，清爽不油膩又富含蛋白質，午晚餐都超適合。' },
+      { id: 'b6', category: '台式便當', name: '池上木盒飯包', emoji: '🍱', price: 'NT$105 - $130', mealTimes: ['lunch', 'dinner'], reason: '粒粒分明的池上好米吸滿淡淡木盒清香，搭配招牌叉燒、香腸與辣菜脯，經典不敗！' },
+      { id: 'b7', category: '台式便當', name: '鹹酥雞便當', emoji: '🍗', price: 'NT$110 - $140', mealTimes: ['lunch', 'dinner'], reason: '現炸九層塔鹹酥雞直接鋪滿便當，撒上胡椒鹽配熱白飯，罪惡又超級療癒！' },
+
+      // ==================== 日常正餐：火鍋／小火鍋 ====================
+      { id: 'h1', category: '火鍋／小火鍋', name: '台式臭臭鍋', emoji: '🍲', price: 'NT$150 - $190', mealTimes: ['lunch', 'dinner', 'night'], reason: '臭豆腐、大腸、豬血糕與高麗菜在沙茶湯頭裡滾得冒泡，平價又超有飽足感的國民小火鍋！' },
+      { id: 'h2', category: '火鍋／小火鍋', name: '香麻麻辣鍋', emoji: '🌶️', price: 'NT$220 - $420', mealTimes: ['dinner', 'night'], reason: '香麻帶勁的秘製麻辣湯頭，吸飽湯汁的滑嫩鴨血與豆腐，晚餐宵夜犒賞自己太過癮！' },
+      { id: 'h3', category: '火鍋／小火鍋', name: '爆香石頭火鍋', emoji: '🥘', price: 'NT$200 - $350', mealTimes: ['lunch', 'dinner', 'night'], reason: '洋蔥、蒜末與麻油現場爆炒過的湯底香氣十足，涮什麼料都瞬間升級！' },
+      { id: 'h4', category: '火鍋／小火鍋', name: '個人涮涮鍋', emoji: '🥩', price: 'NT$220 - $360', mealTimes: ['lunch', 'dinner'], reason: '清甜昆布湯底涮上鮮嫩肉片與新鮮菜盤，沾上沙茶蔥花醬，簡單純粹的美味享受。' },
+      { id: 'h5', category: '火鍋／小火鍋', name: '酸菜白肉鍋', emoji: '🥬', price: 'NT$250 - $420', mealTimes: ['lunch', 'dinner'], reason: '自然發酵的酸白菜越煮越甘甜，配上油花均勻的五花肉片，解膩又開胃！' },
+      { id: 'h6', category: '火鍋／小火鍋', name: '炭燒薑母鴨', emoji: '🦆', price: 'NT$250 - $450', mealTimes: ['dinner', 'night'], reason: '老薑與麻油慢火煸香，溫潤湯頭搭配腐乳醬與麻油麵線，暖胃又過癮！' },
+      { id: 'h7', category: '火鍋／小火鍋', name: '藥膳羊肉爐', emoji: '🐑', price: 'NT$260 - $450', mealTimes: ['dinner', 'night'], reason: '帶皮羊肉燉到軟嫩不腥，中藥湯頭甘醇濃郁，沾豆瓣醬吃起來超過癮！' },
+      { id: 'h8', category: '火鍋／小火鍋', name: '日式壽喜燒', emoji: '🍲', price: 'NT$280 - $480', mealTimes: ['lunch', 'dinner'], reason: '鹹甜醬汁涮上大片牛肉，沾滿滑順蛋液入口，配白飯簡直人間美味！' },
+
+      // ==================== 日常正餐：麵食／水餃 ====================
+      { id: 'n1', category: '麵食／水餃', name: '紅燒牛肉麵', emoji: '🍜', price: 'NT$150 - $230', mealTimes: ['lunch', 'dinner', 'night'], reason: '濃郁香醇的紅燒湯頭搭配燉煮入味的牛肉塊，加上酸菜與蔥花，每一口都是大滿足。' },
+      { id: 'n2', category: '麵食／水餃', name: '台南乾意麵', emoji: '🍝', price: 'NT$55 - $85', mealTimes: ['lunch', 'dinner'], reason: '帶著蛋香的捲曲意麵淋上肉燥與烏醋，滑順彈牙，配上一盤黑白切剛剛好。' },
+      { id: 'n3', category: '麵食／水餃', name: '古早味陽春麵', emoji: '🥣', price: 'NT$50 - $75', mealTimes: ['lunch', 'dinner', 'night'], reason: '清澈大骨湯頭配上油蔥酥、韭菜與豆芽菜，簡單卻最能撫慰人心的日常好味道。' },
+      { id: 'n4', category: '麵食／水餃', name: '香濃麻醬麵', emoji: '🥢', price: 'NT$55 - $85', mealTimes: ['lunch', 'dinner'], reason: '濃郁香醇的芝麻醬緊緊巴在Q彈麵條上，拌開瞬間香氣四溢，百吃不膩的台味經典。' },
+      { id: 'n5', category: '麵食／水餃', name: '高麗菜韭菜水餃', emoji: '🥟', price: 'NT$80 - $120', mealTimes: ['lunch', 'dinner', 'night'], reason: '皮Q餡飽的手工水餃咬開滿滿鮮甜肉汁，沾上蒜蓉醬油與辣油，高CP值首選！' },
+      { id: 'n6', category: '麵食／水餃', name: '黃金脆皮鍋貼', emoji: '🥟', price: 'NT$80 - $120', mealTimes: ['lunch', 'dinner'], reason: '底部煎到金黃焦脆卡滋作響，內餡鮮嫩多汁，配碗酸辣湯就是完美一餐！' },
+      { id: 'n7', category: '麵食／水餃', name: '爆汁小籠包', emoji: '🥟', price: 'NT$95 - $180', mealTimes: ['lunch', 'dinner'], reason: '薄透外皮包裹滿滿鮮甜湯汁，搭上薑絲與烏醋，一口一顆超享受！' },
+      { id: 'n8', category: '麵食／水餃', name: '鮮蝦餛飩麵', emoji: '🍜', price: 'NT$85 - $125', mealTimes: ['lunch', 'dinner'], reason: '滑嫩薄皮包著彈牙鮮蝦肉餡，配上清爽高湯與細麵，暖胃無負擔。' },
+      { id: 'n9', category: '麵食／水餃', name: '榨菜肉絲麵', emoji: '🍜', price: 'NT$75 - $105', mealTimes: ['lunch', 'dinner'], reason: '脆口微鹹的榨菜與滑嫩肉絲炒香入湯，清爽涮嘴，經典麵攤必點！' },
+
+      // ==================== 日常正餐：早午餐／輕食 ====================
+      { id: 'l1', category: '早午餐／輕食', name: '酥皮蛋餅拼盤', emoji: '🍳', price: 'NT$95 - $150', mealTimes: ['lunch'], reason: '煎到層層酥脆的蛋餅淋上醬油膏，搭配脆薯、沙拉與紅茶，早午餐最療癒！' },
+      { id: 'l2', category: '早午餐／輕食', name: '總匯三明治', emoji: '🥪', price: 'NT$85 - $130', mealTimes: ['lunch'], reason: '烤到微酥的吐司層層夾入嫩煎雞蛋、火腿、起司與爽脆生菜，清爽又有飽足感！' },
+      { id: 'l3', category: '早午餐／輕食', name: '黑胡椒鐵板麵套餐', emoji: '🍝', price: 'NT$90 - $135', mealTimes: ['lunch'], reason: '香辣濃郁的黑胡椒鐵板麵配上滑嫩半熟荷包蛋與里肌豬排，台式早午餐王道！' },
+      { id: 'l4', category: '早午餐／輕食', name: '健康水煮餐盒', emoji: '🥗', price: 'NT$125 - $165', mealTimes: ['lunch', 'dinner'], reason: '舒肥嫩雞胸搭配紫米飯、水煮青花菜與地瓜，少油無負擔，吃完精神滿滿。' },
+      { id: 'l5', category: '早午餐／輕食', name: '燻雞起司貝果', emoji: '🥯', price: 'NT$95 - $140', mealTimes: ['lunch'], reason: '嚼勁十足的現烤貝果夾入濃厚起司與煙燻雞肉，搭配美式咖啡超對味。' },
+      { id: 'l6', category: '早午餐／輕食', name: '鮮蔬潛艇堡', emoji: '🥖', price: 'NT$115 - $160', mealTimes: ['lunch', 'dinner'], reason: '現烤鬆軟麵包夾滿自選肉品、大量爽脆生菜與酸黃瓜，快速方便又美味。' },
+      { id: 'l7', category: '早午餐／輕食', name: '凱撒雞肉沙拉捲餅', emoji: '🌯', price: 'NT$110 - $155', mealTimes: ['lunch'], reason: '墨西哥餅皮包裹滿滿嫩雞、蘿蔓生菜與凱撒醬，清爽不膩超適合夏天！' },
+
+      // ==================== 日常正餐：異國／日式料理 ====================
+      { id: 'e1', category: '異國／日式料理', name: '濃厚豚骨拉麵', emoji: '🍥', price: 'NT$200 - $290', mealTimes: ['lunch', 'dinner', 'night'], reason: '熬煮多時的乳白豚骨濃湯，搭配炙燒叉燒肉、溏心蛋與木耳，喝一口湯就超療癒。' },
+      { id: 'e2', category: '異國／日式料理', name: '日式豬排咖哩飯', emoji: '🍛', price: 'NT$150 - $230', mealTimes: ['lunch', 'dinner'], reason: '香濃微甜的日式咖哩醬配上酥脆厚切豬排，白飯一口接一口停不下來！' },
+      { id: 'e3', category: '異國／日式料理', name: '炙燒牛丼飯', emoji: '🍚', price: 'NT$140 - $220', mealTimes: ['lunch', 'dinner'], reason: '鹹甜洋蔥醬汁煮到入味的牛五花鋪滿白飯，拌入一顆溫泉蛋，滑順濃郁超享受！' },
+      { id: 'e4', category: '異國／日式料理', name: '迴轉壽司／握壽司', emoji: '🍣', price: 'NT$180 - $350', mealTimes: ['lunch', 'dinner'], reason: '鮮甜鮭魚肚、干貝與炙燒比目魚緣側，想吃幾盤就拿幾盤，清爽又滿足！' },
+      { id: 'e5', category: '異國／日式料理', name: '泰式打拋豬飯', emoji: '🌶️', price: 'NT$130 - $190', mealTimes: ['lunch', 'dinner'], reason: '九層塔、辣椒與魚露大火快炒出超下飯的鹹香絞肉，配上邊緣酥脆的半熟炸蛋太銷魂！' },
+      { id: 'e6', category: '異國／日式料理', name: '韓式石鍋拌飯', emoji: '🥘', price: 'NT$160 - $230', mealTimes: ['lunch', 'dinner'], reason: '滋滋作響的熱石鍋底結出香脆鍋巴，將泡菜、豆芽、牛肉與辣醬均勻拌開，每口都夠味！' },
+      { id: 'e7', category: '異國／日式料理', name: '奶油培根義大利麵', emoji: '🍝', price: 'NT$170 - $250', mealTimes: ['lunch', 'dinner'], reason: '香濃滑順的白醬裹滿彈牙義大利麵，搭配焦香培根與現磨黑胡椒，優雅又滿足。' },
+      { id: 'e8', category: '異國／日式料理', name: '越南生牛肉河粉', emoji: '🍜', price: 'NT$140 - $190', mealTimes: ['lunch', 'dinner'], reason: '清甜牛骨湯頭沖熟粉嫩牛肉片，擠上新鮮檸檬汁與九層塔，清爽開胃超順口！' },
+
+      // ==================== 夜市小吃：夜市炸物烤物 (15) ====================
+      { id: 'nm_f1', category: '夜市炸物烤物', name: '鹽酥雞', emoji: '🍗', price: 'NT$65 - $120', mealTimes: ['dinner', 'night'], reason: '台灣宵夜界霸主！炸得外酥內嫩的無骨雞塊配滿滿九層塔與蒜片，撒上胡椒鹽香到沒朋友！' },
+      { id: 'nm_f2', category: '夜市炸物烤物', name: '脆皮大雞排', emoji: '🍗', price: 'NT$85 - $105', mealTimes: ['dinner', 'night'], reason: '比臉還大的厚切雞排，咬開酥脆外皮立刻爆出滾燙肉汁，切不切都一樣銷魂！' },
+      { id: 'nm_f3', category: '夜市炸物烤物', name: '炭烤雞排', emoji: '🔥', price: 'NT$90 - $110', mealTimes: ['dinner', 'night'], reason: '先炸後刷上獨門蜜汁炭烤，甜鹹焦香交織著白芝麻香氣，讓人吮指回味！' },
+      { id: 'nm_f4', category: '夜市炸物烤物', name: '臭豆腐（酥炸／清蒸）', emoji: '🧈', price: 'NT$65 - $90', mealTimes: ['dinner', 'night'], reason: '夜市必聞的靈魂香氣！酥炸配台式泡菜或清蒸吸滿麻辣湯汁，兩派都超欠吃！' },
+      { id: 'nm_f5', category: '夜市炸物烤物', name: 'QQ地瓜球', emoji: '🟡', price: 'NT$35 - $60', mealTimes: ['dinner', 'night'], reason: '外酥內空心、越嚼越香甜的黃金地瓜球，剛起鍋熱騰騰的一口一顆根本停不下來！' },
+      { id: 'nm_f6', category: '夜市炸物烤物', name: '炸杏鮑菇', emoji: '🍄', price: 'NT$60 - $100', mealTimes: ['dinner', 'night'], reason: '薄脆麵衣鎖住杏鮑菇滿滿鮮甜水分，撒上椒鹽或梅粉，咬下去小心會噴汁！' },
+      { id: 'nm_f7', category: '夜市炸物烤物', name: '炸大魷魚', emoji: '🦑', price: 'NT$120 - $160', mealTimes: ['dinner', 'night'], reason: '整隻深海大魷魚裹粉現炸，彈牙厚實又海味十足，刷上蒜蓉醬或椒鹽超涮嘴！' },
+      { id: 'nm_f8', category: '夜市炸物烤物', name: '炭烤玉米', emoji: '🌽', price: 'NT$80 - $130', mealTimes: ['dinner', 'night'], reason: 'Q彈糯米玉米在炭火上反覆刷上秘製沙茶花生醬，烤到微焦入味，逛夜市必啃！' },
+      { id: 'nm_f9', category: '夜市炸物烤物', name: '大腸包小腸', emoji: '🌭', price: 'NT$70 - $85', mealTimes: ['dinner', 'night'], reason: '炭烤糯米腸夾入多汁台式香腸，塞滿酸菜、菜脯、蒜片與小黃瓜，台味漢堡之王！' },
+      { id: 'nm_f10', category: '夜市炸物烤物', name: '鹹水雞', emoji: '🥗', price: 'NT$100 - $180', mealTimes: ['dinner', 'night'], reason: '爽脆雞胸配筍片、花椰菜、米血與豆皮，淋上雞湯胡椒與蔥蒜拌勻，宵夜清爽首選！' },
+      { id: 'nm_f11', category: '夜市炸物烤物', name: '東山鴨頭', emoji: '🦆', price: 'NT$80 - $160', mealTimes: ['dinner', 'night'], reason: '先以中藥麥芽滷透再下鍋酥炸，甜鹹入骨、連骨頭都香氣逼人，追劇配啤酒絕配！' },
+      { id: 'nm_f12', category: '夜市炸物烤物', name: '炭烤串燒', emoji: '🍢', price: 'NT$100 - $200', mealTimes: ['dinner', 'night'], reason: '蔥肉捲、七里香、甜不辣與雞心一字排開，炭火香氣與獨門烤肉醬讓人失心瘋猛夾！' },
+      { id: 'nm_f13', category: '夜市炸物烤物', name: '炸甜不辣', emoji: '🍘', price: 'NT$40 - $60', mealTimes: ['dinner', 'night'], reason: '炸到澎澎酥酥、外脆內Q的魚漿甜不辣，撒上滿滿胡椒鹽，夜市最經典的銅板美味！' },
+      { id: 'nm_f14', category: '夜市炸物烤物', name: '旗魚黑輪', emoji: '🍢', price: 'NT$25 - $45', mealTimes: ['dinner', 'night'], reason: '手工現包水煮蛋的鮮甜旗魚漿，炸到金黃飄香，沾點甜辣醬或芥末超讚！' },
+      { id: 'nm_f15', category: '夜市炸物烤物', name: '花枝丸串', emoji: '🍡', price: 'NT$40 - $60', mealTimes: ['dinner', 'night'], reason: '每顆都吃得到真材實料彈牙花枝塊，現炸熱呼呼撒上胡椒粉，邊走邊吃最對味！' },
+
+      // ==================== 夜市小吃：夜市煎炒鐵板 (13) ====================
+      { id: 'nm_g1', category: '夜市煎炒鐵板', name: '蚵仔煎', emoji: '🥘', price: 'NT$75 - $95', mealTimes: ['dinner', 'night'], reason: '鮮甜飽滿的鮮蚵配上外酥內Q的粉漿與小白菜，淋上特調粉紅甜辣醬，夜市必吃經典！' },
+      { id: 'nm_g2', category: '夜市煎炒鐵板', name: '夜市牛排', emoji: '🥩', price: 'NT$170 - $240', mealTimes: ['dinner', 'night'], reason: '鐵板滋滋作響！淋上黑胡椒蘑菇雙醬，搭配鐵板麵、荷包蛋與無限續碗的玉米濃湯超滿足！' },
+      { id: 'nm_g3', category: '夜市煎炒鐵板', name: '鐵板麵加蛋', emoji: '🍝', price: 'NT$80 - $110', mealTimes: ['dinner', 'night'], reason: '平價飽足首選！香濃蘑菇黑胡椒醬裹滿麵條，把半熟蛋黃戳破拌著吃簡直完美！' },
+      { id: 'nm_g4', category: '夜市煎炒鐵板', name: '水煎包／生煎包', emoji: '🥟', price: 'NT$20 - $50', mealTimes: ['dinner', 'night'], reason: '底部煎到金黃酥脆，咬開滿滿清甜高麗菜或鮮肉內餡，擠進一點辣椒醬超涮嘴！' },
+      { id: 'nm_g5', category: '夜市煎炒鐵板', name: '蔥抓餅加蛋', emoji: '🫓', price: 'NT$45 - $65', mealTimes: ['dinner', 'night'], reason: '在鐵板上拍打到層層蓬鬆酥脆，加上九層塔蛋與起司，香氣四溢超有層次感！' },
+      { id: 'nm_g6', category: '夜市煎炒鐵板', name: '潤餅捲', emoji: '🌯', price: 'NT$55 - $75', mealTimes: ['lunch', 'dinner', 'night'], reason: '薄Q餅皮包進滿滿高麗菜、豆芽、紅燒肉、蛋酥與香甜花生粉，清爽又有飽足感！' },
+      { id: 'nm_g7', category: '夜市煎炒鐵板', name: '炭烤胡椒餅', emoji: '🥧', price: 'NT$60 - $70', mealTimes: ['dinner', 'night'], reason: '貼爐炭烤出焦香酥脆芝麻餅皮，咬開滿滿黑胡椒赤肉與爆量青蔥，小心燙口爆汁！' },
+      { id: 'nm_g8', category: '夜市煎炒鐵板', name: '日式章魚燒', emoji: '🐙', price: 'NT$55 - $70', mealTimes: ['dinner', 'night'], reason: '外皮微酥內餡綿密燙口，藏著Q彈章魚塊，擠上美乃滋、海苔粉與飛舞柴魚片超療癒！' },
+      { id: 'nm_g9', category: '夜市煎炒鐵板', name: '生炒花枝羹', emoji: '🦑', price: 'NT$80 - $110', mealTimes: ['dinner', 'night'], reason: '大火快炒出鍋氣的厚切脆口花枝，搭配酸甜蒜香羹湯，加點烏醋跟辣椒超開胃！' },
+      { id: 'nm_g10', category: '夜市煎炒鐵板', name: '熱炒三杯雞／炒螺肉', emoji: '🍳', price: 'NT$150 - $250', mealTimes: ['dinner', 'night'], reason: '麻油、老薑、九層塔大火爆香，鹹香夠味超有鍋氣，夜市現炒攤的人氣王！' },
+      { id: 'nm_g11', category: '夜市煎炒鐵板', name: '炒米粉／炒麵', emoji: '🍜', price: 'NT$45 - $65', mealTimes: ['lunch', 'dinner', 'night'], reason: '淋上古早味肉燥與蒜泥，簡單樸實卻香氣十足，配碗豬血湯就是絕佳台式晚餐！' },
+      { id: 'nm_g12', category: '夜市煎炒鐵板', name: '台南棺材板', emoji: '🍞', price: 'NT$75 - $95', mealTimes: ['dinner', 'night'], reason: '厚片吐司炸到金黃酥脆，挖空填入香濃奶油海鮮雞肉濃湯，外酥內滑超經典！' },
+      { id: 'nm_g13', category: '夜市煎炒鐵板', name: '爆蔥蔥肉餅', emoji: '🫓', price: 'NT$45 - $60', mealTimes: ['dinner', 'night'], reason: '半煎炸出金黃酥脆外皮，裡面塞滿鮮甜多汁的三星蔥與豬肉餡，咬下去超滿足！' },
+
+      // ==================== 夜市小吃：夜市湯品滷味 (13) ====================
+      { id: 'nm_s1', category: '夜市湯品滷味', name: '藥燉排骨', emoji: '🍲', price: 'NT$95 - $120', mealTimes: ['dinner', 'night'], reason: '十多種中藥材慢火熬出回甘濃郁湯頭，帶肉排骨沾上特製豆瓣醬，暖胃又補氣！' },
+      { id: 'nm_s2', category: '夜市湯品滷味', name: '麻油雞', emoji: '🍗', price: 'NT$140 - $180', mealTimes: ['dinner', 'night'], reason: '純正黑麻油與老薑爆香，米酒湯頭甘甜暖身，搭配軟嫩雞腿肉與麵線超享受！' },
+      { id: 'nm_s3', category: '夜市湯品滷味', name: '當歸鴨麵線', emoji: '🦆', price: 'NT$90 - $130', mealTimes: ['dinner', 'night'], reason: '清香不燥熱的當歸湯頭配上軟嫩鴨肉與滑順紅麵線，晚上來一碗超療癒！' },
+      { id: 'nm_s4', category: '夜市湯品滷味', name: '大腸蚵仔麵線', emoji: '🥣', price: 'NT$65 - $85', mealTimes: ['lunch', 'dinner', 'night'], reason: '滷到透徹入味的Q彈大腸配上肥美鮮蚵，淋上黑醋、蒜泥與香菜，夜市必點！' },
+      { id: 'nm_s5', category: '夜市湯品滷味', name: '四神湯配刈包', emoji: '🥟', price: 'NT$115 - $145', mealTimes: ['dinner', 'night'], reason: '台式漢堡刈包夾入控肉、酸菜與花生粉，配上一碗濃郁香醇的四神湯，絕配組合！' },
+      { id: 'nm_s6', category: '夜市湯品滷味', name: '加熱滷味', emoji: '🍢', price: 'NT$100 - $180', mealTimes: ['dinner', 'night'], reason: '王子麵、米血、百頁豆腐、青菜通通下中藥滷汁滾過，淋上酸菜與辣油超涮嘴！' },
+      { id: 'nm_s7', category: '夜市湯品滷味', name: '冰鎮冷滷味', emoji: '🍗', price: 'NT$80 - $150', mealTimes: ['dinner', 'night'], reason: '滷到冰涼入味的鴨翅、雞爪、甜不辣與海帶，撒上酸菜蔥花，清爽又越嚼越香！' },
+      { id: 'nm_s8', category: '夜市湯品滷味', name: '麻辣鴨血臭豆腐', emoji: '🌶️', price: 'NT$85 - $120', mealTimes: ['dinner', 'night'], reason: '滑嫩爆汁的麻辣鴨血配吸飽辣湯的臭豆腐，香麻過癮，愛吃辣的絕對不能錯過！' },
+      { id: 'nm_s9', category: '夜市湯品滷味', name: '古早味肉圓', emoji: '🥟', price: 'NT$50 - $70', mealTimes: ['dinner', 'night'], reason: '低溫油泡出晶瑩Q彈外皮，內餡紮實多汁，淋上獨門粉紅甜醬超懷舊！' },
+      { id: 'nm_s10', category: '夜市湯品滷味', name: '豬血糕（花生粉香菜）', emoji: '🍡', price: 'NT$40 - $50', mealTimes: ['dinner', 'night'], reason: '蒸得軟糯Q彈的熱騰騰豬血糕，刷滿蒜蓉醬油再裹上厚厚花生粉與香菜，台味滿點！' },
+      { id: 'nm_s11', category: '夜市湯品滷味', name: '台式關東煮', emoji: '🍢', price: 'NT$70 - $130', mealTimes: ['dinner', 'night'], reason: '蘿蔔、苦瓜封、黑輪與高麗菜捲在柴魚大骨湯裡吸飽精華，還能免費續喝熱湯！' },
+      { id: 'nm_s12', category: '夜市湯品滷味', name: '手工魚丸湯', emoji: '🥣', price: 'NT$45 - $65', mealTimes: ['dinner', 'night'], reason: '彈牙爽口的手工魚丸配上清甜芹菜胡椒湯頭，逛夜市解膩暖胃的好夥伴！' },
+      { id: 'nm_s13', category: '夜市湯品滷味', name: '紅燒鰻魚羹', emoji: '🐟', price: 'NT$90 - $120', mealTimes: ['dinner', 'night'], reason: '紅麴醃漬酥炸的鮮美鰻魚塊浸在清甜大白菜羹湯裡，湯鮮肉嫩，老饕最愛！' },
+
+      // ==================== 夜市小吃：夜市點心創意 (15) ====================
+      { id: 'nm_d1', category: '夜市點心創意', name: '起司馬鈴薯', emoji: '🥔', price: 'NT$80 - $110', mealTimes: ['dinner', 'night'], reason: '炸到金黃酥脆的整顆鬆軟馬鈴薯，鋪滿培根、玉米、花椰菜再淋上邪惡濃郁起司醬！' },
+      { id: 'nm_d2', category: '夜市點心創意', name: '炭烤沙威瑪', emoji: '🌯', price: 'NT$60 - $75', mealTimes: ['dinner', 'night'], reason: '微烤鬆軟麵包夾入現削香料烤雞肉、脆口高麗菜絲與美乃滋番茄醬，經典夜市必買！' },
+      { id: 'nm_d3', category: '夜市點心創意', name: '拔絲地瓜', emoji: '🍠', price: 'NT$60 - $90', mealTimes: ['dinner', 'night'], reason: '外層裹滿薄脆焦糖衣、裡面是綿密香甜的台農地瓜，放涼一點吃更酥脆！' },
+      { id: 'nm_d4', category: '夜市點心創意', name: '煎鳥蛋（串）', emoji: '🍳', price: 'NT$30 - $45', mealTimes: ['dinner', 'night'], reason: '一串七顆剛煎好的熱呼呼鵪鶉蛋，淋上醬油膏、椒鹽或美乃滋，大人小孩都愛！' },
+      { id: 'nm_d5', category: '夜市點心創意', name: '古早味糖葫蘆', emoji: '🍓', price: 'NT$45 - $70', mealTimes: ['dinner', 'night'], reason: '酸甜多汁的番茄夾蜜餞或新鮮草莓，裹上晶瑩薄脆麥芽糖衣，咔滋一口超幸福！' },
+      { id: 'nm_d6', category: '夜市點心創意', name: '車輪餅／紅豆餅', emoji: '🥞', price: 'NT$20 - $40', mealTimes: ['lunch', 'dinner', 'night'], reason: '薄脆餅皮爆出滿滿綿密紅豆、香濃奶油或鹹香菜脯，銅板價就能買到的幸福！' },
+      { id: 'nm_d7', category: '夜市點心創意', name: '脆皮雞蛋糕', emoji: '🧇', price: 'NT$45 - $65', mealTimes: ['dinner', 'night'], reason: '邊緣烤得像餅乾一樣香脆、裡面蓬鬆充滿蛋奶香，邊逛夜市邊吃最療癒！' },
+      { id: 'nm_d8', category: '夜市點心創意', name: '日式可麗餅', emoji: '🌮', price: 'NT$75 - $110', mealTimes: ['dinner', 'night'], reason: '酥脆像餅乾的超大扇形餅皮，可選草莓鮮奶油甜口味或燻雞玉米鹹口味！' },
+      { id: 'nm_d9', category: '夜市點心創意', name: '古早味白糖粿', emoji: '🍡', price: 'NT$35 - $55', mealTimes: ['dinner', 'night'], reason: '糯米糰現炸到外酥內軟Q，滾上一層滿滿花生糖粉或芝麻粉，南部必吃古早點心！' },
+      { id: 'nm_d10', category: '夜市點心創意', name: '小米甜甜圈', emoji: '🍩', price: 'NT$40 - $50', mealTimes: ['dinner', 'night'], reason: '外皮微酥、內裡像麻糬般超級Q彈，裹上細緻糖粉，咬下去驚艷到不行！' },
+      { id: 'nm_d11', category: '夜市點心創意', name: '炙燒骰子牛', emoji: '🥩', price: 'NT$100 - $180', mealTimes: ['dinner', 'night'], reason: '噴槍大火炙燒鎖住牛肉鮮甜肉汁，撒上玫瑰鹽或黑胡椒，一口一塊超有滿足感！' },
+      { id: 'nm_d12', category: '夜市點心創意', name: '酥皮濃湯', emoji: '🥧', price: 'NT$75 - $95', mealTimes: ['dinner', 'night'], reason: '把烤得層層金黃香酥的螺旋酥皮壓進熱騰騰玉米濃湯裡，奶香濃郁超療癒！' },
+      { id: 'nm_d13', category: '夜市點心創意', name: '炭烤魷魚絲', emoji: '🦑', price: 'NT$100 - $150', mealTimes: ['dinner', 'night'], reason: '現場炭烤壓扁手撕的鮮甜魷魚絲，越嚼越香的海味，帶回家當宵夜零嘴最棒！' },
+      { id: 'nm_d14', category: '夜市點心創意', name: '基隆營養三明治', emoji: '🥪', price: 'NT$60 - $75', mealTimes: ['dinner', 'night'], reason: '炸到金黃酥脆的長條麵包，夾入滿滿美乃滋、滷蛋、火腿、小黃瓜與番茄，超邪惡美味！' },
+      { id: 'nm_d15', category: '夜市點心創意', name: '梅粉地瓜條', emoji: '🍟', price: 'NT$50 - $70', mealTimes: ['dinner', 'night'], reason: '厚切台農地瓜炸得外酥內綿密，撒上酸甜甘梅粉，涮嘴到停不下來！' },
+
+      // ==================== 夜市小吃：夜市甜品飲品 (12) ====================
+      { id: 'nm_t1', category: '夜市甜品飲品', name: '傳統豆花（粉圓花生）', emoji: '🥣', price: 'NT$50 - $70', mealTimes: ['lunch', 'dinner', 'night'], reason: '滑嫩綿密的手工豆花配上軟綿花生、Q彈粉圓與古早味焦糖水，冰熱都超讚！' },
+      { id: 'nm_t2', category: '夜市甜品飲品', name: '手洗愛玉冰', emoji: '🍋', price: 'NT$45 - $65', mealTimes: ['lunch', 'dinner', 'night'], reason: '天然手洗愛玉滑嫩咕溜，加上現擠新鮮檸檬汁與碎冰，酸甜沁涼瞬間解膩！' },
+      { id: 'nm_t3', category: '夜市甜品飲品', name: '燒仙草／嫩仙草', emoji: '🍮', price: 'NT$55 - $75', mealTimes: ['dinner', 'night'], reason: '滑順甘醇的仙草凍加上滿滿紅豆、芋圓、花生與奶球，飯後甜點首選！' },
+      { id: 'nm_t4', category: '夜市甜品飲品', name: '古早味刨冰／芒果雪花冰', emoji: '🍧', price: 'NT$70 - $150', mealTimes: ['lunch', 'dinner', 'night'], reason: '淋上黑糖漿與煉乳的清涼刨冰，或鋪滿香甜芒果的綿密雪花冰，消暑滿分！' },
+      { id: 'nm_t5', category: '夜市甜品飲品', name: '花生捲冰淇淋', emoji: '🍦', price: 'NT$50 - $65', mealTimes: ['dinner', 'night'], reason: '潤餅皮包進現刨超香花生糖磚、兩球古早味叭噗與提味香菜，台灣獨有神級甜點！' },
+      { id: 'nm_t6', category: '夜市甜品飲品', name: '黑糖粉圓鮮奶（青蛙下蛋）', emoji: '🧋', price: 'NT$55 - $75', mealTimes: ['lunch', 'dinner', 'night'], reason: '慢火熬煮的溫熱黑糖珍珠倒入冰涼濃醇鮮奶，Q彈香甜，夜市必買手搖！' },
+      { id: 'nm_t7', category: '夜市甜品飲品', name: '現打木瓜牛奶', emoji: '🥛', price: 'NT$65 - $85', mealTimes: ['lunch', 'dinner', 'night'], reason: '香甜熟成木瓜與濃郁鮮奶現打成綿密奶昔口感，香醇滑順，逛夜市人手一杯！' },
+      { id: 'nm_t8', category: '夜市甜品飲品', name: '現打西瓜汁', emoji: '🍉', price: 'NT$45 - $65', mealTimes: ['lunch', 'dinner', 'night'], reason: '鮮甜多汁的大紅西瓜現打，冰涼解渴又退火，配炸物烤物超爽快！' },
+      { id: 'nm_t9', category: '夜市甜品飲品', name: '古早味冬瓜茶', emoji: '🥤', price: 'NT$35 - $50', mealTimes: ['lunch', 'dinner', 'night'], reason: '冬瓜磚熬煮出清甜焦香，冰冰涼涼喝一口超消暑，加檸檬更清爽！' },
+      { id: 'nm_t10', category: '夜市甜品飲品', name: '甘蔗青茶', emoji: '🎋', price: 'NT$55 - $70', mealTimes: ['lunch', 'dinner', 'night'], reason: '天然清甜的白甘蔗原汁遇上回甘台灣青茶，清爽解膩完全不死甜！' },
+      { id: 'nm_t11', category: '夜市甜品飲品', name: '九份芋圓地瓜圓', emoji: '🍡', price: 'NT$55 - $75', mealTimes: ['dinner', 'night'], reason: '手工搓揉出吃得到芋頭與地瓜香氣的Q彈圓仔，配薑汁或冰糖水都超迷人！' },
+      { id: 'nm_t12', category: '夜市甜品飲品', name: '古早味圓仔湯', emoji: '🥣', price: 'NT$50 - $70', mealTimes: ['dinner', 'night'], reason: '軟糯Q彈的紅白小湯圓泡在甜而不膩的紅豆湯或花生湯裡，暖心又幸福！' }
+    ];
+
+    const DAILY_SIDES_AND_DRINKS = [
+      { name: '珍珠奶茶', emoji: '🧋' },
+      { name: '無糖綠茶', emoji: '🍵' },
+      { name: '冬瓜檸檬', emoji: '🍋' },
+      { name: '燙青菜', emoji: '🥬' },
+      { name: '滷蛋油豆腐', emoji: '🥚' },
+      { name: '貢丸湯', emoji: '🥣' },
+      { name: '酸辣湯', emoji: '🍲' },
+      { name: '古早味紅茶', emoji: '🥤' }
+    ];
+
+    const NIGHT_MARKET_PAIRINGS = [
+      { name: '木瓜牛奶', emoji: '🥛' },
+      { name: '青蛙下蛋', emoji: '🧋' },
+      { name: '無糖綠茶', emoji: '🍵' },
+      { name: '冬瓜檸檬', emoji: '🍋' },
+      { name: '甘蔗青茶', emoji: '🎋' },
+      { name: 'QQ地瓜球', emoji: '🟡' },
+      { name: '古早味紅茶', emoji: '🥤' },
+      { name: '手洗愛玉冰', emoji: '🍋' },
+      { name: '現打西瓜汁', emoji: '🍉' }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. APPLICATION STATE & LOCALSTORAGE
+     * =========================================================================
+     */
+    const STORAGE_KEYS = {
+      custom: 'tw_slot_offline_custom_v3',
+      history: 'tw_slot_offline_history_v3'
+    };
+
+    const state = {
+      mealTime: 'all', // 'all' | 'lunch' | 'dinner' | 'night'
+      selectedCategories: new Set(CATEGORIES.map(c => c.id)),
+      customFoods: [],
+      history: [],
+      isSpinning: false,
+      soundEnabled: true,
+      currentResult: null,
+      modalTab: 'custom', // 'custom' | 'builtin'
+      modalSearch: '',
+      modalCatFilter: 'all'
+    };
+
+    // [資安] 將使用者輸入跳脫後再放進 innerHTML，避免 XSS
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+      ));
+    }
+
+    // [資安] 驗證 localStorage 讀回的自訂餐點格式，格式不符者丟棄
+    function isValidFood(f) {
+      return f && typeof f === 'object' && typeof f.name === 'string' && f.name.length <= 24 &&
+        CATEGORIES.some(c => c.id === f.category) &&
+        Array.isArray(f.mealTimes) && f.mealTimes.every(t => ['lunch', 'dinner', 'night'].includes(t));
+    }
+
+    function loadPersistedData() {
+      try {
+        const savedCustom = JSON.parse(localStorage.getItem(STORAGE_KEYS.custom) || '[]');
+        if (Array.isArray(savedCustom)) state.customFoods = savedCustom.filter(isValidFood);
+        const savedHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || '[]');
+        if (Array.isArray(savedHistory)) {
+          state.history = savedHistory.filter(h => h && h.food && h.side && h.category).slice(0, 15);
+        }
+      } catch (e) {
+        // 儲存空間受限或資料損毀時，改用空資料
+        state.customFoods = [];
+        state.history = [];
+      }
+    }
+
+    function savePersistedData() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.custom, JSON.stringify(state.customFoods));
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history.slice(0, 15)));
+      } catch (e) {}
+    }
+
+    /**
+     * =========================================================================
+     * 3. PURE WEB AUDIO API SYNTHESIZER (100% Offline)
+     * =========================================================================
+     */
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!state.soundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'triangle', volume = 0.12, delay = 0) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      try {
+        const startTime = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function playTickSound(isHigh) {
+      playTone(isHigh ? 780 : 660, 0.045, 'triangle', 0.07);
+    }
+
+    function playReelStopSound(reelIndex) {
+      const freqs = [330, 440, 523.25]; // E4, A4, C5
+      playTone(freqs[reelIndex] || 523.25, 0.14, 'sine', 0.16);
+    }
+
+    function playJackpotSound() {
+      // Cheerful arcade fanfare arpeggio: C5 -> E5 -> G5 -> C6 chord
+      playTone(523.25, 0.12, 'triangle', 0.14, 0.00);
+      playTone(659.25, 0.12, 'triangle', 0.14, 0.09);
+      playTone(783.99, 0.12, 'triangle', 0.14, 0.18);
+      playTone(1046.50, 0.42, 'triangle', 0.16, 0.27);
+      playTone(783.99, 0.42, 'sine', 0.10, 0.27);
+      playTone(659.25, 0.42, 'sine', 0.10, 0.27);
+    }
+
+    /**
+     * =========================================================================
+     * 4. CONFETTI CELEBRATION EFFECT
+     * =========================================================================
+     */
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function launchConfetti() {
+      const colors = ['#FF5E5B', '#FFB703', '#FB8500', '#FFD166', '#10B981', '#FFFFFF'];
+      confettiParticles = [];
+      for (let i = 0; i < 85; i++) {
+        confettiParticles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 260,
+          y: window.innerHeight * 0.36 + (Math.random() - 0.5) * 80,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 1) * 14 - 3,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+      for (const p of confettiParticles) {
+        if (p.life <= 0) continue;
+        alive = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.32;
+        p.vx *= 0.99;
+        p.rotation += p.rotSpeed;
+        p.life -= 0.013;
+
+        confettiCtx.save();
+        confettiCtx.globalAlpha = Math.max(0, p.life);
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        confettiCtx.restore();
+      }
+      if (alive) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. TOAST NOTIFICATIONS
+     * =========================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-coral-600 text-white border-coral-700'
+        : type === 'success'
+        ? 'bg-emerald-600 text-white border-emerald-700'
+        : 'bg-cocoa-900 text-cream-50 border-amberGold-400';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border-2 text-sm font-bold flex items-center gap-2 transition-all duration-300 transform translate-x-4 opacity-0 ${bgClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-x-4', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-x-4', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    /**
+     * =========================================================================
+     * 6. FILTERING & POOL LOGIC
+     * =========================================================================
+     */
+    function getAllFoods() {
+      return [...state.customFoods, ...DEFAULT_FOODS];
+    }
+
+    function getFilteredFoods() {
+      return getAllFoods().filter(item => {
+        const catMatch = state.selectedCategories.has(item.category);
+        const timeMatch = state.mealTime === 'all' || item.mealTimes.includes(state.mealTime);
+        return catMatch && timeMatch;
+      });
+    }
+
+    function updatePoolStatus() {
+      const pool = getFilteredFoods();
+      const statusEl = document.getElementById('poolStatusText');
+      const dotEl = document.getElementById('poolDot');
+      const cabinet = document.getElementById('arcadeCabinet');
+
+      // Check if purely in Night Market mode for neon cabinet accent
+      const isPureNightMode =
+        state.selectedCategories.size > 0 &&
+        [...state.selectedCategories].every(id => NIGHT_CATEGORY_IDS.has(id));
+      cabinet.classList.toggle('night-mode-cabinet', isPureNightMode || state.mealTime === 'night');
+
+      if (pool.length === 0) {
+        statusEl.textContent = '⚠️ 目前條件沒有符合的餐點，請調整時段或勾選分類！';
+        dotEl.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amberGold-300';
+      } else {
+        const modePrefix = isPureNightMode ? '🏮 夜市模式！' : '';
+        statusEl.textContent = `${modePrefix}目前共有 ${pool.length} 道台灣美食待命中`;
+        dotEl.className = 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+      }
+
+      const badge = document.getElementById('customCountBadge');
+      if (state.customFoods.length > 0) {
+        badge.textContent = state.customFoods.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. THREE-REEL LINKED SLOT MACHINE ANIMATION
+     * =========================================================================
+     */
+    const ITEM_HEIGHT = 112;
+
+    function createReelItemHTML(emoji, text) {
+      return `
+        <div class="reel-item">
+          <span class="text-3xl sm:text-4xl mb-1 drop-shadow-sm">${escapeHtml(emoji)}</span>
+          <span class="font-black text-cocoa-900 text-xs sm:text-sm md:text-base leading-tight line-clamp-2">${escapeHtml(text)}</span>
+        </div>
+      `;
+    }
+
+    function animateReel(stripId, items, targetItem, durationMs, reelIndex) {
+      return new Promise(resolve => {
+        const strip = document.getElementById(stripId);
+        const spinCount = 15 + reelIndex * 6;
+        let html = '';
+        for (let i = 0; i < spinCount; i++) {
+          const rand = items[Math.floor(Math.random() * items.length)];
+          html += createReelItemHTML(rand.emoji, rand.label || rand.name);
+        }
+        html += createReelItemHTML(targetItem.emoji, targetItem.label || targetItem.name);
+
+        strip.style.transition = 'none';
+        strip.style.transform = 'translateY(0px)';
+        strip.innerHTML = html;
+
+        // Force reflow
+        strip.offsetHeight;
+
+        const targetY = -(spinCount * ITEM_HEIGHT);
+        strip.style.transition = `transform ${durationMs}ms cubic-bezier(0.12, 0.85, 0.18, 1.02)`;
+        strip.style.transform = `translateY(${targetY}px)`;
+
+        let tickCount = 0;
+        const maxTicks = Math.floor(durationMs / 105);
+        const tickInterval = setInterval(() => {
+          tickCount++;
+          if (tickCount < maxTicks && reelIndex === 0) {
+            playTickSound(tickCount % 2 === 0);
+          }
+          if (tickCount >= maxTicks) clearInterval(tickInterval);
+        }, 105);
+
+        setTimeout(() => {
+          clearInterval(tickInterval);
+          strip.style.transition = 'none';
+          strip.innerHTML = createReelItemHTML(targetItem.emoji, targetItem.label || targetItem.name);
+          strip.style.transform = 'translateY(0px)';
+          playReelStopSound(reelIndex);
+          resolve();
+        }, durationMs + 40);
+      });
+    }
+
+    async function startSpin() {
+      if (state.isSpinning) return;
+
+      const pool = getFilteredFoods();
+      if (pool.length === 0) {
+        showToast('請至少勾選一個有餐點的分類喔！', 'error');
+        return;
+      }
+
+      ensureAudioContext();
+      state.isSpinning = true;
+
+      const cabinet = document.getElementById('arcadeCabinet');
+      const spinBtn = document.getElementById('spinBtn');
+      const spinBtnText = document.getElementById('spinBtnText');
+      const leverArm = document.getElementById('leverArm');
+
+      cabinet.classList.add('spinning');
+      spinBtn.disabled = true;
+      spinBtnText.textContent = '拉霸轉動中...';
+
+      if (leverArm && !leverArm.classList.contains('pulled')) {
+        leverArm.classList.add('pulled');
+        setTimeout(() => leverArm.classList.remove('pulled'), 420);
+      }
+
+      // Linked Winning Combination: Pick dish first so Reel 1 & Reel 2 always match
+      const winningFood = pool[Math.floor(Math.random() * pool.length)];
+      const winningCategory = CATEGORIES.find(c => c.id === winningFood.category) || CATEGORIES[0];
+
+      // Smart Reel 3 Pairing: Prioritize Night Market drinks/snacks if winning food is Night Market
+      const isNightFood = NIGHT_CATEGORY_IDS.has(winningFood.category);
+      const sidePool = isNightFood ? NIGHT_MARKET_PAIRINGS : DAILY_SIDES_AND_DRINKS;
+      // Avoid pairing exact same item name (e.g. 木瓜牛奶 + 木瓜牛奶)
+      const filteredSidePool = sidePool.filter(s => !winningFood.name.includes(s.name));
+      const finalSidePool = filteredSidePool.length > 0 ? filteredSidePool : sidePool;
+      const winningSide = finalSidePool[Math.floor(Math.random() * finalSidePool.length)];
+
+      const catSpinPool = CATEGORIES.filter(c => state.selectedCategories.has(c.id));
+      const sameCatFoods = pool.filter(f => f.category === winningFood.category);
+      const dishSpinPool = sameCatFoods.length >= 3 ? sameCatFoods : pool;
+
+      await Promise.all([
+        animateReel('reelStrip0', catSpinPool, winningCategory, 1200, 0),
+        animateReel('reelStrip1', dishSpinPool, winningFood, 1850, 1),
+        animateReel('reelStrip2', finalSidePool, winningSide, 2500, 2)
+      ]);
+
+      cabinet.classList.remove('spinning');
+      spinBtn.disabled = false;
+      spinBtnText.textContent = '開始拉霸！';
+      state.isSpinning = false;
+
+      playJackpotSound();
+      launchConfetti();
+
+      const resultObj = {
+        id: Date.now(),
+        timestamp: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }),
+        category: winningCategory,
+        food: winningFood,
+        side: winningSide
+      };
+
+      state.currentResult = resultObj;
+      addToHistory(resultObj);
+      displayResult(resultObj);
+    }
+
+    /**
+     * =========================================================================
+     * 8. UI RENDERING (Result Card, Filters, History, Pocket List)
+     * =========================================================================
+     */
+    function displayResult(res) {
+      const section = document.getElementById('resultSection');
+      section.classList.remove('hidden');
+      // Retrigger pop-in animation
+      section.classList.remove('animate-pop-in');
+      void section.offsetWidth;
+      section.classList.add('animate-pop-in');
+
+      const isNight = NIGHT_CATEGORY_IDS.has(res.category.id);
+
+      document.getElementById('resTimeBadge').textContent = `抽中時間 ${res.timestamp}`;
+      document.getElementById('resMainEmoji').textContent = res.food.emoji;
+      document.getElementById('resSideEmoji').textContent = res.side.emoji;
+
+      const catBadge = document.getElementById('resCategoryBadge');
+      catBadge.textContent = `${res.category.emoji} ${res.category.label}`;
+      catBadge.className = isNight
+        ? 'px-3 py-1 rounded-full text-xs font-bold neon-badge'
+        : 'px-3 py-1 rounded-full text-xs font-bold bg-amberGold-400/25 text-cocoa-900 border border-amberGold-400/60';
+
+      const neonTag = document.getElementById('resNightNeonTag');
+      neonTag.classList.toggle('hidden', !isNight);
+
+      document.getElementById('resPriceBadge').textContent = `預估 ${res.food.price || 'NT$80 - $160'}`;
+      document.getElementById('resComboTitle').textContent = `${res.food.name} ＋ ${res.side.name}`;
+      document.getElementById('resReason').textContent = res.food.reason || `今天就是想吃「${res.food.name}」，搭配「${res.side.name}」剛剛好！`;
+
+      // Google Maps Search Link
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(res.food.name)}`;
+      document.getElementById('mapsSearchBtn').href = mapsUrl;
+
+      if (window.innerWidth < 768) {
+        setTimeout(() => {
+          section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 120);
+      }
+    }
+
+    function renderCategoryFilters() {
+      const dailyContainer = document.getElementById('dailyCategoryFilters');
+      const nightContainer = document.getElementById('nightCategoryFilters');
+      dailyContainer.innerHTML = '';
+      nightContainer.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const isSelected = state.selectedCategories.has(cat.id);
+        const isNight = cat.group === 'night';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+
+        if (isNight) {
+          btn.className = `px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 active:scale-95 ${
+            isSelected
+              ? 'neon-badge'
+              : 'bg-white border-fuchsia-200 text-cocoa-800/50 hover:border-fuchsia-300'
+          }`;
+        } else {
+          btn.className = `px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition flex items-center gap-1.5 active:scale-95 ${
+            isSelected
+              ? 'bg-amberGold-400/25 border-amberGold-500 text-cocoa-900 shadow-sm'
+              : 'bg-white border-cream-300 text-cocoa-800/50 hover:border-cream-300'
+          }`;
+        }
+
+        btn.innerHTML = `<span>${cat.emoji}</span><span>${cat.label}</span><span class="text-[10px]">${isSelected ? '✓' : '+'}</span>`;
+        btn.addEventListener('click', () => {
+          if (state.selectedCategories.has(cat.id)) {
+            state.selectedCategories.delete(cat.id);
+          } else {
+            state.selectedCategories.add(cat.id);
+          }
+          renderCategoryFilters();
+          updatePoolStatus();
+        });
+
+        if (isNight) {
+          nightContainer.appendChild(btn);
+        } else {
+          dailyContainer.appendChild(btn);
+        }
+      });
+    }
+    function renderModalList() {
+      const container = document.getElementById('modalItemsList');
+      document.getElementById('tabCustomCount').textContent = state.customFoods.length;
+      document.getElementById('tabBuiltinCount').textContent = DEFAULT_FOODS.length;
+
+      // Update tab button styles
+      const tabCustom = document.getElementById('tabCustomBtn');
+      const tabBuiltin = document.getElementById('tabBuiltinBtn');
+      if (state.modalTab === 'custom') {
+        tabCustom.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-coral-500 text-white transition';
+        tabBuiltin.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-cocoa-800 hover:bg-cream-200 transition';
+      } else {
+        tabBuiltin.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-coral-500 text-white transition';
+        tabCustom.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-cocoa-800 hover:bg-cream-200 transition';
+      }
+
+      const rawItems = state.modalTab === 'custom' ? state.customFoods : DEFAULT_FOODS;
+      const keyword = state.modalSearch.trim().toLowerCase();
+      const items = rawItems.filter(item => {
+        const matchCat = state.modalCatFilter === 'all' || item.category === state.modalCatFilter;
+        const matchKey = !keyword || item.name.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword);
+        return matchCat && matchKey;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-cocoa-800/50 bg-cream-50 rounded-xl border border-dashed border-cream-300">${
+          rawItems.length === 0
+            ? '尚未新增任何自訂餐點，快從上方表單加入你的愛店或夜市愛攤吧！'
+            : '找不到符合篩選條件的餐點喔！'
+        }</div>`;
+        return;
+      }
+
+      const timeMap = { lunch: '午', dinner: '晚', night: '宵夜' };
+      container.innerHTML = '';
+      items.forEach(item => {
+        const timeLabel = item.mealTimes.map(t => timeMap[t] || t).join('／');
+        const isNight = NIGHT_CATEGORY_IDS.has(item.category);
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-cream-50 px-3.5 py-2.5 rounded-xl border border-cream-200';
+        row.innerHTML = `
+          <div class="min-w-0 pr-2">
+            <div class="font-bold text-sm text-cocoa-900 truncate flex items-center gap-1.5">
+              <span>${escapeHtml(item.emoji)} ${escapeHtml(item.name)}</span>
+              ${isNight ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md neon-badge">夜市</span>' : ''}
+            </div>
+            <div class="text-xs text-cocoa-800/60">${escapeHtml(item.category)} · ${escapeHtml(timeLabel)} · ${escapeHtml(item.price || 'NT$80 - $160')}</div>
+          </div>
+          ${state.modalTab === 'custom'
+            ? `<button type="button" class="delete-custom-btn px-2.5 py-1 rounded-lg bg-coral-500/10 hover:bg-coral-500 text-coral-600 hover:text-white text-xs font-bold transition shrink-0">刪除</button>`
+            : `<span class="text-[11px] font-bold text-cocoa-800/40 bg-white px-2 py-0.5 rounded-md border border-cream-200 shrink-0">內建</span>`
+          }
+        `;
+        if (state.modalTab === 'custom') {
+          row.querySelector('.delete-custom-btn').addEventListener('click', () => {
+            state.customFoods = state.customFoods.filter(f => f.id !== item.id);
+            savePersistedData();
+            renderModalList();
+            updatePoolStatus();
+            showToast(`已刪除「${item.name}」`, 'info');
+          });
+        }
+        container.appendChild(row);
+      });
+    }
+    // 新增一筆抽獎紀錄（最多保留 15 筆）
+    function addToHistory(res) {
+      state.history.unshift(res);
+      state.history = state.history.slice(0, 15);
+      savePersistedData();
+      renderHistory();
+    }
+
+    // 渲染「今日抽獎紀錄」
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const countEl = document.getElementById('historyCount');
+      const clearBtn = document.getElementById('clearHistoryBtn');
+      countEl.textContent = state.history.length;
+      clearBtn.classList.toggle('hidden', state.history.length === 0);
+
+      if (state.history.length === 0) {
+        list.innerHTML = `<div class="col-span-full text-center py-8 text-cocoa-800/50 text-sm">
+          還沒開始拉霸喔！快按下「開始拉霸！」看看今天吃什麼好料 🍜</div>`;
+        return;
+      }
+
+      list.innerHTML = state.history.map(h => `
+        <div class="flex items-center gap-3 bg-cream-50 px-3.5 py-3 rounded-2xl border border-cream-200">
+          <div class="text-2xl shrink-0">${escapeHtml(h.food.emoji)}</div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-cocoa-900 truncate">${escapeHtml(h.food.name)} ＋ ${escapeHtml(h.side.name)}</div>
+            <div class="text-xs text-cocoa-800/60">${escapeHtml(h.category.emoji)} ${escapeHtml(h.category.label)} · ${escapeHtml(h.timestamp)}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    // 複製目前結果到剪貼簿
+    async function copyResult() {
+      const res = state.currentResult;
+      if (!res) return showToast('還沒有抽獎結果喔！', 'error');
+      const text = `🎰 今天吃什麼：${res.food.emoji} ${res.food.name} ＋ ${res.side.emoji} ${res.side.name}（${res.food.price || 'NT$80 - $160'}）`;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已複製到剪貼簿！', 'success');
+      } catch (e) {
+        // 非 HTTPS / file:// 環境可能無法使用 Clipboard API，改用備援方式
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        showToast(ok ? '已複製到剪貼簿！' : '複製失敗，請手動複製', ok ? 'success' : 'error');
+      }
+    }
+
+    // 拉桿互動：點擊、鍵盤（Enter/空白鍵）、往下拖曳
+    function setupLeverInteraction() {
+      const leverBtn = document.getElementById('leverBtn');
+      const leverArm = document.getElementById('leverArm');
+      if (!leverBtn || !leverArm) return;
+
+      let startY = null;
+      let dragged = false;
+      const THRESHOLD = 50; // 往下拖曳超過 50px 即觸發
+
+      leverBtn.addEventListener('pointerdown', (e) => {
+        if (state.isSpinning) return;
+        startY = e.clientY;
+        dragged = false;
+        leverArm.classList.add('dragging');
+        leverBtn.setPointerCapture(e.pointerId);
+      });
+
+      leverBtn.addEventListener('pointermove', (e) => {
+        if (startY === null) return;
+        const dy = Math.max(0, Math.min(e.clientY - startY, 100));
+        if (dy > 5) dragged = true;
+        const ratio = dy / 100;
+        leverArm.style.transform = `rotateX(${ratio * 58}deg) scaleY(${1 - ratio * 0.28})`;
+      });
+
+      const endDrag = (e) => {
+        if (startY === null) return;
+        const dy = e.clientY - startY;
+        startY = null;
+        leverArm.classList.remove('dragging');
+        leverArm.style.transform = '';
+        // 單純點擊或拖曳超過門檻都會開抽
+        if (!dragged || dy >= THRESHOLD) startSpin();
+      };
+      leverBtn.addEventListener('pointerup', endDrag);
+      leverBtn.addEventListener('pointercancel', () => {
+        startY = null;
+        leverArm.classList.remove('dragging');
+        leverArm.style.transform = '';
+      });
+
+      leverBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          startSpin();
+        }
+      });
+    }
+
+    function setupEventListeners() {
+      // 主要拉霸按鈕 / 再抽一次 / 複製結果（原程式漏綁事件）
+      document.getElementById('spinBtn').addEventListener('click', startSpin);
+      document.getElementById('spinAgainBtn').addEventListener('click', startSpin);
+      document.getElementById('copyResultBtn').addEventListener('click', copyResult);
+
+      // Meal Time Buttons
+      document.querySelectorAll('.meal-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mealTime = btn.dataset.meal;
+          document.querySelectorAll('.meal-btn').forEach(b => {
+            const active = b.dataset.meal === state.mealTime;
+            b.className = `meal-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+              active
+                ? (b.dataset.meal === 'night' ? 'neon-badge' : 'bg-coral-500 text-white shadow-sm')
+                : 'text-cocoa-800 hover:bg-cream-200'
+            }`;
+          });
+          updatePoolStatus();
+        });
+      });
+
+      // Select All / Clear / Daily Only / Night Market Mode
+      document.getElementById('selectAllCatBtn').addEventListener('click', () => {
+        state.selectedCategories = new Set(CATEGORIES.map(c => c.id));
+        renderCategoryFilters();
+        updatePoolStatus();
+      });
+
+      document.getElementById('clearAllCatBtn').addEventListener('click', () => {
+        state.selectedCategories.clear();
+        renderCategoryFilters();
+        updatePoolStatus();
+      });
+
+      document.getElementById('onlyDailyBtn').addEventListener('click', () => {
+        state.selectedCategories = new Set(DAILY_CATEGORY_IDS);
+        renderCategoryFilters();
+        updatePoolStatus();
+        showToast('已切換為「只看日常正餐」', 'info');
+      });
+
+      document.getElementById('nightMarketModeBtn').addEventListener('click', () => {
+        state.selectedCategories = new Set(NIGHT_CATEGORY_IDS);
+        renderCategoryFilters();
+        updatePoolStatus();
+        showToast('🏮 夜市模式啟動！全選五大夜市小吃！', 'success');
+      });
+
+      // Sound Toggle
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+        document.getElementById('soundLabel').textContent = state.soundEnabled ? '音效開' : '靜音';
+        if (state.soundEnabled) ensureAudioContext();
+      });
+
+      // Clear History
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.history = [];
+        savePersistedData();
+        renderHistory();
+        showToast('已清除今日抽獎紀錄', 'info');
+      });
+
+      // Custom Modal Controls
+      const modal = document.getElementById('customModal');
+      document.getElementById('openCustomModalBtn').addEventListener('click', () => {
+        renderModalList();
+        modal.classList.remove('hidden');
+      });
+      document.getElementById('closeCustomModalBtn').addEventListener('click', () => {
+        modal.classList.add('hidden');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+
+      document.getElementById('tabCustomBtn').addEventListener('click', () => {
+        state.modalTab = 'custom';
+        renderModalList();
+      });
+      document.getElementById('tabBuiltinBtn').addEventListener('click', () => {
+        state.modalTab = 'builtin';
+        renderModalList();
+      });
+
+      // Modal Search & Category Filter
+      document.getElementById('modalSearchInput').addEventListener('input', (e) => {
+        state.modalSearch = e.target.value;
+        renderModalList();
+      });
+      document.getElementById('modalCatFilter').addEventListener('change', (e) => {
+        state.modalCatFilter = e.target.value;
+        renderModalList();
+      });
+
+      // Add Custom Food Form
+      document.getElementById('addCustomForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('customNameInput').value.trim();
+        const category = document.getElementById('customCatInput').value;
+        const mealTimeVal = document.getElementById('customMealTimeInput').value;
+        const emoji = document.getElementById('customEmojiInput').value;
+        const price = document.getElementById('customPriceInput').value.trim() || 'NT$80 - $160';
+        const reason = document.getElementById('customReasonInput').value.trim();
+
+        if (!name) return;
+
+        let mealTimes = ['lunch', 'dinner', 'night'];
+        if (mealTimeVal === 'lunch') mealTimes = ['lunch'];
+        else if (mealTimeVal === 'dinner') mealTimes = ['dinner'];
+        else if (mealTimeVal === 'night') mealTimes = ['night'];
+        else if (mealTimeVal === 'dinner_night') mealTimes = ['dinner', 'night'];
+
+        const newItem = {
+          id: 'custom_' + Date.now(),
+          category,
+          name,
+          emoji,
+          price,
+          mealTimes,
+          reason: reason || `這是你親手加入的口袋愛店「${name}」，既然拉霸抽中了，今天就別猶豫直接去吃吧！`
+        };
+
+        state.customFoods.unshift(newItem);
+        state.modalTab = 'custom';
+        savePersistedData();
+        renderModalList();
+        updatePoolStatus();
+
+        document.getElementById('customNameInput').value = '';
+        document.getElementById('customPriceInput').value = '';
+        document.getElementById('customReasonInput').value = '';
+        showToast(`已將「${name}」加入拉霸菜單！`, 'success');
+      });
+
+      setupLeverInteraction();
+    }
+
+    // Boot Application
+    window.onload = function () {
+      loadPersistedData();
+      renderCategoryFilters();
+      renderHistory();
+      updatePoolStatus();
+      setupEventListeners();
+    };
+  </script>
+</body>
+</html>
